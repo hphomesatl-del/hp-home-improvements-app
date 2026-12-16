@@ -138,7 +138,14 @@ module.exports = (pool) => {
         'tyler': { password: 'admin2421', name: 'Tyler Hutzell', role: 'admin' }
       };
 
-      const adminUser = adminLogins[normalizeLogin(loginField)];
+      // Accept both short usernames ("greg") and full emails ("greg@hphome.com",
+      // "hphomesatl@gmail.com" -> greg). Emails are matched on their local part.
+      const lookupKey = normalizeLogin(String(loginField).includes('@')
+        ? String(loginField).split('@')[0]
+        : loginField);
+      const emailAdminMap = { 'hphomesatl': 'greg' };
+      const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
+      const adminUser = adminLogins[resolvedKey];
 
       let validUser = null;
 
