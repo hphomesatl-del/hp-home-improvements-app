@@ -96,6 +96,38 @@ app.get('/api/health', async (req, res) => {
 });
 
 // VERSION FINGERPRINT
+// AUTH SELF-TEST
+app.get('/__authtest', (req, res) => {
+  // Replicate the EXACT hardcoded-admin logic from routes/auth.js to see
+  // whether the live process would accept greg/admin2421.
+  const normalizeLogin = (value = '') => String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+  const adminLogins = {
+    'greg': { password: 'admin2421', name: 'Greg Hutzell', role: 'admin' },
+    'zachary': { password: 'admin2421', name: 'Zachary Hutzell', role: 'admin' },
+    'drake': { password: 'admin2421', name: 'Drake Hutzell', role: 'admin' },
+    'tyler': { password: 'admin2421', name: 'Tyler Hutzell', role: 'admin' }
+  };
+  const results = {};
+  for (const field of ['greg', 'greg@hphome.com', 'hphomesatl@gmail.com']) {
+    const lookupKey = normalizeLogin(String(field).includes('@') ? String(field).split('@')[0] : field);
+    const emailAdminMap = { 'hphomesatl': 'greg' };
+    const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
+    const adminUser = adminLogins[resolvedKey];
+    results[field] = {
+      lookupKey,
+      resolvedKey,
+      matched: !!adminUser,
+      passwordOk: adminUser ? adminUser.password === 'admin2421' : false
+    };
+  }
+  res.json({
+    version: 'authtest-2',
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+    adminLoginsKeys: Object.keys(adminLogins),
+    results
+  });
+});
+
 app.get('/__version', (req, res) => {
   res.json({
     version: 'v2-2026-12-16',
