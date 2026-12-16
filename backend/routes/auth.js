@@ -166,7 +166,22 @@ module.exports = (pool) => {
         : loginField);
       const emailAdminMap = { 'hphomesatl': 'greg' };
       const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
-      const adminUser = adminLogins[resolvedKey];
+      const adminUser = adminLogins[resolvedKey];      const adminUser = adminLogins[resolvedKey];
+
+      // __LOGIN_DEBUG__: when ?debug=1 or header x-debug-login, echo the handler's view
+      if (req.query.debug === '1' || req.headers['x-debug-login'] === '1') {
+        return res.status(200).json({
+          debug: true,
+          received: { email, username, password },
+          loginField,
+          lookupKey,
+          resolvedKey,
+          adminMatch: !!adminUser,
+          adminPasswordOk: adminUser ? adminUser.password === password : null,
+          normalizeLoginTypeof: typeof normalizeLogin,
+          adminLoginsKeys: Object.keys(adminLogins)
+        });
+      }
 
       let validUser = null;
 
