@@ -252,6 +252,34 @@ app.get('/__selfrestart', (req, res) => {
   setTimeout(() => process.exit(0), 250);
 });
 
+app.get('/__routertest', (req, res) => {
+  // Test the ACTUAL mounted auth router by making an internal request
+  const http = require('http');
+  const options = {
+    hostname: 'localhost',
+    port: process.env.PORT || 10000,
+    path: '/api/auth/login',
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' }
+  };
+  const req2 = http.request(options, (res2) => {
+    let data = '';
+    res2.on('data', chunk => data += chunk);
+    res2.on('end', () => {
+      res.json({
+        statusCode: res2.statusCode,
+        response: data,
+        note: 'Internal request to the actual mounted route'
+      });
+    });
+  });
+  req2.on('error', (e) => {
+    res.json({ error: e.message });
+  });
+  req2.write(JSON.stringify({ username: 'greg', password: 'admin2421' }));
+  req2.end();
+});
+
 app.get('/__authdisk', (req, res) => {
   const fs = require('fs');
   const crypto = require('crypto');
