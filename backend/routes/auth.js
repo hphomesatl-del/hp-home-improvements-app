@@ -123,7 +123,6 @@ module.exports = (pool) => {
 
   // POST login
   router.post('/login', async (req, res) => {
-
     try {
       const { email, username, password } = req.body;
       const loginField = username || email;
@@ -148,6 +147,31 @@ module.exports = (pool) => {
       const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
       const adminUser = adminLogins[resolvedKey];
 
+      let validUser = null;
+
+      if (adminUser) {
+        if (adminUser.password !== password) {
+          return res.status(401).json({ error: 'Invalid credentials' });
+        }
+
+        validUser = {
+          id: uuidv4(),
+          email: `${normalizeLogin(loginField)}@hphomeimprovements.com`,
+          name: adminUser.name,
+          role: adminUser.role,
+          projectIds: []
+        };
+      } else {
+        if (normalizeLogin(password) !== CUSTOMER_PASSWORD) {
+          return res.status(401).json({ error: 'Invalid credentials' });
+        }
+
+        validUser = await findCustomerByLastName(loginField);
+      }
+
+      if (!validUser) {
+        return res.status(401).json({ error: 'Invalid credentials' });
+      }
 
       const token = jwt.sign(
         {
