@@ -97,6 +97,27 @@ app.get('/api/health', async (req, res) => {
 
 // VERSION FINGERPRINT
 // AUTH SELF-TEST
+// AUTH FILE DUMP
+app.get('/__authfile', (req, res) => {
+  const fs = require('fs');
+  const pathMod = require('path');
+  const file = pathMod.join(__dirname, 'routes', 'auth.js');
+  let content = '';
+  try { content = fs.readFileSync(file, 'utf8'); } catch (e) { content = 'READ ERROR: ' + e.message; }
+  // Return the login route section + hash + size so we can compare to repo
+  const crypto = require('crypto');
+  res.json({
+    version: 'authfile-1',
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+    filePath: file,
+    sizeBytes: content.length,
+    sha256: crypto.createHash('sha256').update(content).digest('hex'),
+    hasAdminLogins: content.includes('adminLogins'),
+    hasGregAdmin: content.includes("'greg'") && content.includes('admin2421'),
+    loginSection: content.substring(content.indexOf("router.post('/login'"), content.indexOf("router.post('/login'") + 1200)
+  });
+});
+
 app.get('/__authtest', (req, res) => {
   // Replicate the EXACT hardcoded-admin logic from routes/auth.js to see
   // whether the live process would accept greg/admin2421.
