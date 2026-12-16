@@ -1,6 +1,0 @@
-[build]
-dockerfile = "backend/Dockerfile"
-context = "."
-
-[deploy]
-startCommand = "npm start"

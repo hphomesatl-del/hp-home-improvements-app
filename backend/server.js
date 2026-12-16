@@ -136,7 +136,7 @@ const BUILD_ID = process.env.APP_BUILD_ID || 'dev-' + new Date().toISOString();
 
 app.get('/__version', (req, res) => {
   res.json({
-    version: 'v5-2026-12-16-clean',
+    version: 'v6-2026-12-16-final',
     commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
     has_hardcoded_admins: true,
     ts: new Date().toISOString()
