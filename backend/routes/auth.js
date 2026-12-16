@@ -4,7 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 
 module.exports = (pool) => {
   const router = express.Router();
-  const JWT_SECRET = proces…CRET || 'hp-secret-key-change-in-production';
+  const JWT_SECRET = process.env.JWT_SECRET || 'hp-secret-key-change-in-production';
 
   const adminLogins = {
     'greg': { password: 'admin2421', name: 'Greg Hutzell', role: 'admin' },
