@@ -123,7 +123,25 @@ module.exports = (pool) => {
 
   // POST login
   router.post('/login', async (req, res) => {
-    try { console.log('[LOGIN-TRACE] body=', JSON.stringify(req.body)); } catch (e) {}
+      // LOGIN ECHO - return exactly what we received so we can see if interception mangles it
+      res.json({
+        echo: true,
+        receivedBody: req.body,
+        receivedContentType: req.headers['content-type'],
+        contentTypeHeader: req.headers['content-type'],
+        method: req.method,
+        url: req.url,
+        originalUrl: req.originalUrl,
+        baseUrl: req.baseUrl,
+        hasUsername: !!(req.body && req.body.username),
+        hasEmail: !!(req.body && req.body.email),
+        hasPassword: !!(req.body && req.body.password),
+        usernameValue: req.body ? req.body.username : undefined,
+        emailValue: req.body ? req.body.email : undefined
+      });
+
+      // LOGIN TRACE
+      try { console.log('[LOGIN-TRACE] body=', JSON.stringify(req.body)); } catch (e) {}
       res.on('finish', () => {});
 
     try {

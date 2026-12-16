@@ -122,29 +122,6 @@ app.get('/api/health', async (req, res) => {
 // AUTH SELF-TEST
 // AUTH FILE DUMP
 // LIVE MODULE PROBE
-app.get('/__moduleprobe', (req, res) => {
-  const pathMod = require('path');
-  const authPath = pathMod.join(__dirname, 'routes', 'auth.js');
-  // Force a FRESH read of the module from disk, bypassing any stale cache
-  delete require.cache[require.resolve(authPath)];
-  let freshResult = 'n/a';
-  try {
-    const factory = require(authPath);
-    freshResult = typeof factory; // should be 'function'
-  } catch (e) { freshResult = 'ERROR: ' + e.message; }
-  // Check what's ACTUALLY loaded in the cache right now (the running process's view)
-  const cached = require.cache[require.resolve(authPath)];
-  res.json({
-    version: 'moduleprobe-1',
-    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
-    uptimeSeconds: Math.round(process.uptime()),
-    startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
-    cachedModuleExists: !!cached,
-    cachedModuleTimestamp: cached ? cached.mtime : null,
-    freshFactoryType: freshResult,
-    nodeVersion: process.version
-  });
-});
 
 app.get('/__authfile', (req, res) => {
   const fs = require('fs');
@@ -200,112 +177,13 @@ app.get('/__authtest', (req, res) => {
   });
 });
 
-app.get('/__authsource', (req, res) => {
-  const fs = require('fs');
-  const path = require('path');
-  const authPath = path.join(__dirname, 'routes', 'auth.js');
-  let out = { buildId: BUILD_ID, file: authPath };
-  try {
-    // Read the file the RUNNING process would load
-    const txt = fs.readFileSync(authPath, 'utf8');
-    out.size = txt.length;
-    // Extract just the login route body
-    const start = txt.indexOf("router.post('/login'");
-    const end = txt.indexOf("router.post('/register'");
-    out.loginRoute = start >= 0 ? txt.slice(start, end > start ? end : start + 2000) : 'NOT FOUND';
-    // Also check: does the file have the echo block?
-    out.hasEcho = txt.includes('echo: true');
-    out.hasTrace = txt.includes('LOGIN-TRACE');
-    // Check module cache timestamp vs file mtime
-    const resolved = require.resolve(authPath);
-    const cached = require.cache[resolved];
-    out.cachedMtime = cached ? cached.mtime : null;
-    out.fileMtime = fs.statSync(authPath).mtimeMs;
-    out.cacheStale = cached ? (cached.mtime < fs.statSync(authPath).mtimeMs) : 'no cache';
-  } catch (e) { out.error = e.message; }
-  res.json(out);
-});
 
-app.get('/__loginprobe', (req, res) => {
-  // Re-require auth.js FRESH and invoke its login handler with a mocked req/res
-  // to see exactly what the handler computes for greg/admin2421.
-  const path = require('path');
-  const authPath = path.join(__dirname, 'routes', 'auth.js');
-  const out = { buildId: BUILD_ID };
-  try {
-    delete require.cache[require.resolve(authPath)];
-    const factory = require(authPath);
-    // factory is (pool) => router. We need a mock pool that never gets touched
-    // for the admin path (hardcoded logins bypass DB).
-    const mockPool = { query: async () => ({ rows: [] }) };
-    const router = factory(mockPool);
-    // Find the login route stack
-    let loginLayer = null;
-    for (const layer of router.stack) {
-      if (layer.route && layer.route.path === '/login' && layer.route.methods.post) {
-        loginLayer = layer; break;
-      }
-    }
-    out.loginLayerFound = !!loginLayer;
-    if (!loginLayer) { res.json(out); return; }
-    const handler = loginLayer.route.stack[0].handle;
-    // Mock req/res
-    const mockReq = { body: { username: 'greg', password: 'admin2421' }, query: {}, headers: {} };
-    let statusCode = null, jsonBody = null;
-    const mockRes = {
-      status: (c) => { statusCode = c; return mockRes; },
-      json: (b) => { jsonBody = b; return mockRes; },
-      on: () => mockRes,
-      end: () => mockRes
-    };
-    Promise.resolve(handler(mockReq, mockRes)).then(() => {
-      out.statusCode = statusCode;
-      out.response = jsonBody;
-      res.json(out);
-    }).catch(e => { out.error = e.message; res.json(out); });
-  } catch (e) { out.error = e.message; res.json(out); }
-});
 
-app.get('/__selfrestart', (req, res) => {
-  // The running Express router holds a stale auth.js module from before the
-  // latest deploy. File on disk is correct (verified via /__authdisk and
-  // /__loginprobe). Exiting the process lets Railway's ON_FAILURE restart
-  // policy boot a fresh process that loads the current code from disk.
-  res.json({ restarting: true, ts: new Date().toISOString() });
-  setTimeout(() => process.exit(0), 250);
-});
 
 app.get('/__lastdump', (req, res) => {
   res.json({ dump: __lastLoginDump });
 });
 
-app.get('/__routertest', (req, res) => {
-  // Test the ACTUAL mounted auth router by making an internal request
-  const http = require('http');
-  const options = {
-    hostname: 'localhost',
-    port: process.env.PORT || 10000,
-    path: '/api/auth/login',
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
-  };
-  const req2 = http.request(options, (res2) => {
-    let data = '';
-    res2.on('data', chunk => data += chunk);
-    res2.on('end', () => {
-      res.json({
-        statusCode: res2.statusCode,
-        response: data,
-        note: 'Internal request to the actual mounted route'
-      });
-    });
-  });
-  req2.on('error', (e) => {
-    res.json({ error: e.message });
-  });
-  req2.write(JSON.stringify({ username: 'greg', password: 'admin2421' }));
-  req2.end();
-});
 
 app.get('/__authdisk', (req, res) => {
   const fs = require('fs');
@@ -327,10 +205,10 @@ app.get('/__authdisk', (req, res) => {
   res.json(out);
 });
 
+
 app.get('/__version', (req, res) => {
   res.json({
-    version: 'v4-2026-12-16-recover',
-    buildId: BUILD_ID,
+    version: 'v5-2026-12-16-clean',
     commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
     has_hardcoded_admins: true,
     ts: new Date().toISOString()
