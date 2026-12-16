@@ -177,6 +177,32 @@ app.get('/__authtest', (req, res) => {
   });
 });
 
+app.get('/__authsource', (req, res) => {
+  const fs = require('fs');
+  const path = require('path');
+  const authPath = path.join(__dirname, 'routes', 'auth.js');
+  let out = { buildId: BUILD_ID, file: authPath };
+  try {
+    // Read the file the RUNNING process would load
+    const txt = fs.readFileSync(authPath, 'utf8');
+    out.size = txt.length;
+    // Extract just the login route body
+    const start = txt.indexOf("router.post('/login'");
+    const end = txt.indexOf("router.post('/register'");
+    out.loginRoute = start >= 0 ? txt.slice(start, end > start ? end : start + 2000) : 'NOT FOUND';
+    // Also check: does the file have the echo block?
+    out.hasEcho = txt.includes('echo: true');
+    out.hasTrace = txt.includes('LOGIN-TRACE');
+    // Check module cache timestamp vs file mtime
+    const resolved = require.resolve(authPath);
+    const cached = require.cache[resolved];
+    out.cachedMtime = cached ? cached.mtime : null;
+    out.fileMtime = fs.statSync(authPath).mtimeMs;
+    out.cacheStale = cached ? (cached.mtime < fs.statSync(authPath).mtimeMs) : 'no cache';
+  } catch (e) { out.error = e.message; }
+  res.json(out);
+});
+
 app.get('/__authdisk', (req, res) => {
   const fs = require('fs');
   const crypto = require('crypto');
