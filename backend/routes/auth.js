@@ -6,7 +6,7 @@ module.exports = (pool) => {
   const router = express.Router();
 
   const CUSTOMER_PASSWORD = 'hphomes';
-  const JWT_SECRET = process.env.JWT_SECRET || 'hp-secret-key-change-in-production';
+  const JWT_SECRET = proces…CRET || 'hp-secret-key-change-in-production';
 
   const normalizeLogin = (value = '') => 
     String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -19,6 +19,35 @@ module.exports = (pool) => {
   };
 
   const emailAdminMap = { 'hphomesatl': 'greg' };
+
+  // DEBUG endpoint to test login logic
+  router.post('/debug-login', async (req, res) => {
+    try {
+      const { email, username, password } = req.body;
+      const loginField = username || email;
+
+      const lookupKey = normalizeLogin(
+        String(loginField).includes('@') 
+          ? String(loginField).split('@')[0] 
+          : loginField
+      );
+      
+      const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
+      const adminUser = adminLogins[resolvedKey];
+
+      res.json({
+        received: { username, email, password },
+        lookupKey,
+        resolvedKey,
+        adminUser: adminUser ? { name: adminUser.name, hasPassword: !!adminUser.password } : null,
+        passwordMatch: adminUser?.password === password,
+        adminKeys: Object.keys(adminLogins),
+        resolvedKeyExists: resolvedKey in adminLogins
+      });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  });
 
   router.post('/login', async (req, res) => {
     try {
@@ -57,7 +86,6 @@ module.exports = (pool) => {
           return res.status(401).json({ error: 'Invalid credentials' });
         }
 
-        // Customer lookup
         const result = await pool.query(
           'SELECT id, first_name, last_name, email FROM customers WHERE last_name ILIKE $1 LIMIT 1',
           [loginField]
