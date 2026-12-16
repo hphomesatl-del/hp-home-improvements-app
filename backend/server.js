@@ -98,6 +98,31 @@ app.get('/api/health', async (req, res) => {
 // VERSION FINGERPRINT
 // AUTH SELF-TEST
 // AUTH FILE DUMP
+// LIVE MODULE PROBE
+app.get('/__moduleprobe', (req, res) => {
+  const pathMod = require('path');
+  const authPath = pathMod.join(__dirname, 'routes', 'auth.js');
+  // Force a FRESH read of the module from disk, bypassing any stale cache
+  delete require.cache[require.resolve(authPath)];
+  let freshResult = 'n/a';
+  try {
+    const factory = require(authPath);
+    freshResult = typeof factory; // should be 'function'
+  } catch (e) { freshResult = 'ERROR: ' + e.message; }
+  // Check what's ACTUALLY loaded in the cache right now (the running process's view)
+  const cached = require.cache[require.resolve(authPath)];
+  res.json({
+    version: 'moduleprobe-1',
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+    uptimeSeconds: Math.round(process.uptime()),
+    startedAt: new Date(Date.now() - process.uptime() * 1000).toISOString(),
+    cachedModuleExists: !!cached,
+    cachedModuleTimestamp: cached ? cached.mtime : null,
+    freshFactoryType: freshResult,
+    nodeVersion: process.version
+  });
+});
+
 app.get('/__authfile', (req, res) => {
   const fs = require('fs');
   const pathMod = require('path');
