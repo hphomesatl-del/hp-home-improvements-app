@@ -274,7 +274,7 @@ app.get('/__authdisk', (req, res) => {
 
 app.get('/__version', (req, res) => {
   res.json({
-    version: 'v3-2026-12-16',
+    version: 'v4-2026-12-16-recover',
     buildId: BUILD_ID,
     commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
     has_hardcoded_admins: true,
