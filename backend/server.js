@@ -95,6 +95,16 @@ app.get('/api/health', async (req, res) => {
   }
 });
 
+// VERSION FINGERPRINT
+app.get('/__version', (req, res) => {
+  res.json({
+    version: 'v2-2026-12-16',
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+    has_hardcoded_admins: true,
+    ts: new Date().toISOString()
+  });
+});
+
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT NOW()');
