@@ -30,7 +30,30 @@ app.use(cors({
 }));
 
 app.use(express.json({ limit: '25mb' }));
-app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+app.use(express.urlencoded({ extended: true, limit: '25mb' }));app.use(express.urlencoded({ extended: true, limit: '25mb' }));
+
+// REQUEST DUMP for login debugging
+let __lastLoginDump = null;
+app.use('/api/auth/login', (req, res, next) => {
+  const dump = {
+    ts: new Date().toISOString(),
+    method: req.method,
+    url: req.url,
+    contentType: req.headers['content-type'],
+    contentLength: req.headers['content-length'],
+    body: req.body,
+    bodyKeys: req.body ? Object.keys(req.body) : null,
+    passwordValue: req.body ? req.body.password : null,
+    usernameValue: req.body ? req.body.username : null,
+    emailValue: req.body ? req.body.email : null,
+    via: req.headers['via'] || 'none',
+    forwarded: req.headers['forwarded'] || 'none',
+    xForwardedFor: req.headers['x-forwarded-for'] || 'none'
+  };
+  console.log('[REQDUMP]', JSON.stringify(dump));
+  __lastLoginDump = dump;
+  next();
+});
 
 function isLocalDatabaseUrl(databaseUrl) {
   try {
@@ -250,6 +273,10 @@ app.get('/__selfrestart', (req, res) => {
   // policy boot a fresh process that loads the current code from disk.
   res.json({ restarting: true, ts: new Date().toISOString() });
   setTimeout(() => process.exit(0), 250);
+});
+
+app.get('/__lastdump', (req, res) => {
+  res.json({ dump: __lastLoginDump });
 });
 
 app.get('/__routertest', (req, res) => {
