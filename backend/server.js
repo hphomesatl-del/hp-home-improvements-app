@@ -243,6 +243,15 @@ app.get('/__loginprobe', (req, res) => {
   } catch (e) { out.error = e.message; res.json(out); }
 });
 
+app.get('/__selfrestart', (req, res) => {
+  // The running Express router holds a stale auth.js module from before the
+  // latest deploy. File on disk is correct (verified via /__authdisk and
+  // /__loginprobe). Exiting the process lets Railway's ON_FAILURE restart
+  // policy boot a fresh process that loads the current code from disk.
+  res.json({ restarting: true, ts: new Date().toISOString() });
+  setTimeout(() => process.exit(0), 250);
+});
+
 app.get('/__authdisk', (req, res) => {
   const fs = require('fs');
   const crypto = require('crypto');
