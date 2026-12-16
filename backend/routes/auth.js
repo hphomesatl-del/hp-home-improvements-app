@@ -166,7 +166,7 @@ module.exports = (pool) => {
         : loginField);
       const emailAdminMap = { 'hphomesatl': 'greg' };
       const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
-      const adminUser = adminLogins[resolvedKey];      const adminUser = adminLogins[resolvedKey];
+      const adminUser = adminLogins[resolvedKey];
 
       // __LOGIN_DEBUG__: when ?debug=1 or header x-debug-login, echo the handler's view
       if (req.query.debug === '1' || req.headers['x-debug-login'] === '1') {
