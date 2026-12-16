@@ -177,6 +177,26 @@ app.get('/__authtest', (req, res) => {
   });
 });
 
+app.get('/__authdisk', (req, res) => {
+  const fs = require('fs');
+  const crypto = require('crypto');
+  const path = require('path');
+  const f = path.join(__dirname, 'routes', 'auth.js');
+  let out = { buildId: BUILD_ID, file: f };
+  try {
+    const buf = fs.readFileSync(f);
+    out.sha256 = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
+    out.size = buf.length;
+    const txt = buf.toString('utf8');
+    out.hasEmailFix = txt.includes('emailAdminMap');
+    out.hasNormalizeLogin = txt.includes('normalizeLogin');
+    // return the login route section for direct comparison
+    const i = txt.indexOf("router.post('/login'");
+    out.loginSnippet = i >= 0 ? txt.slice(i, i + 1400) : 'LOGIN ROUTE NOT FOUND';
+  } catch (e) { out.error = e.message; }
+  res.json(out);
+});
+
 app.get('/__version', (req, res) => {
   res.json({
     version: 'v3-2026-12-16',
