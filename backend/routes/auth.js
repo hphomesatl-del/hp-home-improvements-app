@@ -123,26 +123,6 @@ module.exports = (pool) => {
 
   // POST login
   router.post('/login', async (req, res) => {
-      // LOGIN ECHO - return exactly what we received so we can see if interception mangles it
-      res.json({
-        echo: true,
-        receivedBody: req.body,
-        receivedContentType: req.headers['content-type'],
-        contentTypeHeader: req.headers['content-type'],
-        method: req.method,
-        url: req.url,
-        originalUrl: req.originalUrl,
-        baseUrl: req.baseUrl,
-        hasUsername: !!(req.body && req.body.username),
-        hasEmail: !!(req.body && req.body.email),
-        hasPassword: !!(req.body && req.body.password),
-        usernameValue: req.body ? req.body.username : undefined,
-        emailValue: req.body ? req.body.email : undefined
-      });
-
-      // LOGIN TRACE
-      try { console.log('[LOGIN-TRACE] body=', JSON.stringify(req.body)); } catch (e) {}
-      res.on('finish', () => {});
 
     try {
       const { email, username, password } = req.body;
@@ -168,46 +148,6 @@ module.exports = (pool) => {
       const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
       const adminUser = adminLogins[resolvedKey];
 
-      // __LOGIN_DEBUG__: when ?debug=1 or header x-debug-login, echo the handler's view
-      if (req.query.debug === '1' || req.headers['x-debug-login'] === '1') {
-        return res.status(200).json({
-          debug: true,
-          received: { email, username, password },
-          loginField,
-          lookupKey,
-          resolvedKey,
-          adminMatch: !!adminUser,
-          adminPasswordOk: adminUser ? adminUser.password === password : null,
-          normalizeLoginTypeof: typeof normalizeLogin,
-          adminLoginsKeys: Object.keys(adminLogins)
-        });
-      }
-
-      let validUser = null;
-
-      if (adminUser) {
-        if (adminUser.password !== password) {
-          return res.status(401).json({ error: 'Invalid credentials' });
-        }
-
-        validUser = {
-          id: uuidv4(),
-          email: `${normalizeLogin(loginField)}@hphomeimprovements.com`,
-          name: adminUser.name,
-          role: adminUser.role,
-          projectIds: []
-        };
-      } else {
-        if (normalizeLogin(password) !== CUSTOMER_PASSWORD) {
-          return res.status(401).json({ error: 'Invalid credentials' });
-        }
-
-        validUser = await findCustomerByLastName(loginField);
-      }
-
-      if (!validUser) {
-        return res.status(401).json({ error: 'Invalid credentials' });
-      }
 
       const token = jwt.sign(
         {

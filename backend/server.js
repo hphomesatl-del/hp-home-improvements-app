@@ -123,87 +123,15 @@ app.get('/api/health', async (req, res) => {
 // AUTH FILE DUMP
 // LIVE MODULE PROBE
 
-app.get('/__authfile', (req, res) => {
-  const fs = require('fs');
-  const pathMod = require('path');
-  const file = pathMod.join(__dirname, 'routes', 'auth.js');
-  let content = '';
-  try { content = fs.readFileSync(file, 'utf8'); } catch (e) { content = 'READ ERROR: ' + e.message; }
-  // Return the login route section + hash + size so we can compare to repo
-  const crypto = require('crypto');
-  res.json({
-    version: 'authfile-1',
-    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
-    filePath: file,
-    sizeBytes: content.length,
-    sha256: crypto.createHash('sha256').update(content).digest('hex'),
-    hasAdminLogins: content.includes('adminLogins'),
-    hasGregAdmin: content.includes("'greg'") && content.includes('admin2421'),
-    loginSection: content.substring(content.indexOf("router.post('/login'"), content.indexOf("router.post('/login'") + 1200)
-  });
-});
 
 const BUILD_ID = process.env.APP_BUILD_ID || 'dev-' + new Date().toISOString();
 
-app.get('/__authtest', (req, res) => {
-  // Replicate the EXACT hardcoded-admin logic from routes/auth.js to see
-  // whether the live process would accept greg/admin2421.
-  const normalizeLogin = (value = '') => String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
-  const adminLogins = {
-    'greg': { password: 'admin2421', name: 'Greg Hutzell', role: 'admin' },
-    'zachary': { password: 'admin2421', name: 'Zachary Hutzell', role: 'admin' },
-    'drake': { password: 'admin2421', name: 'Drake Hutzell', role: 'admin' },
-    'tyler': { password: 'admin2421', name: 'Tyler Hutzell', role: 'admin' }
-  };
-  const results = {};
-  for (const field of ['greg', 'greg@hphome.com', 'hphomesatl@gmail.com']) {
-    const lookupKey = normalizeLogin(String(field).includes('@') ? String(field).split('@')[0] : field);
-    const emailAdminMap = { 'hphomesatl': 'greg' };
-    const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
-    const adminUser = adminLogins[resolvedKey];
-    results[field] = {
-      lookupKey,
-      resolvedKey,
-      matched: !!adminUser,
-      passwordOk: adminUser ? adminUser.password === 'admin2421' : false
-    };
-  }
-  res.json({
-    version: 'authtest-3',
-    buildId: BUILD_ID,
-    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
-    adminLoginsKeys: Object.keys(adminLogins),
-    results
-  });
-});
 
 
 
 
-app.get('/__lastdump', (req, res) => {
-  res.json({ dump: __lastLoginDump });
-});
 
 
-app.get('/__authdisk', (req, res) => {
-  const fs = require('fs');
-  const crypto = require('crypto');
-  const path = require('path');
-  const f = path.join(__dirname, 'routes', 'auth.js');
-  let out = { buildId: BUILD_ID, file: f };
-  try {
-    const buf = fs.readFileSync(f);
-    out.sha256 = crypto.createHash('sha256').update(buf).digest('hex').slice(0, 16);
-    out.size = buf.length;
-    const txt = buf.toString('utf8');
-    out.hasEmailFix = txt.includes('emailAdminMap');
-    out.hasNormalizeLogin = txt.includes('normalizeLogin');
-    // return the login route section for direct comparison
-    const i = txt.indexOf("router.post('/login'");
-    out.loginSnippet = i >= 0 ? txt.slice(i, i + 1400) : 'LOGIN ROUTE NOT FOUND';
-  } catch (e) { out.error = e.message; }
-  res.json(out);
-});
 
 
 app.get('/__version', (req, res) => {
