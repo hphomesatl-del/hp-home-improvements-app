@@ -13,6 +13,21 @@ module.exports = (pool) => {
     'tyler': { password: 'admin2421', name: 'Tyler Hutzell', role: 'admin' }
   };
 
+  // ECHO: shows exactly what the live process receives
+  router.post('/__echo', (req, res) => {
+    res.json({
+      ok: true,
+      commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+      receivedBody: req.body,
+      bodyType: typeof req.body,
+      bodyKeys: req.body ? Object.keys(req.body) : null,
+      rawPassword: req.body ? req.body.password : null,
+      passwordBytes: req.body && req.body.password ? Array.from(Buffer.from(String(req.body.password))).map(b => b) : null,
+      headerCT: req.headers['content-type'],
+      node: process.version
+    });
+  });
+
   router.post('/login', (req, res) => {
     const { email, username, password } = req.body || {};
     const login = (username || email || '').toLowerCase().trim();
