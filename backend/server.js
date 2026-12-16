@@ -203,6 +203,46 @@ app.get('/__authsource', (req, res) => {
   res.json(out);
 });
 
+app.get('/__loginprobe', (req, res) => {
+  // Re-require auth.js FRESH and invoke its login handler with a mocked req/res
+  // to see exactly what the handler computes for greg/admin2421.
+  const path = require('path');
+  const authPath = path.join(__dirname, 'routes', 'auth.js');
+  const out = { buildId: BUILD_ID };
+  try {
+    delete require.cache[require.resolve(authPath)];
+    const factory = require(authPath);
+    // factory is (pool) => router. We need a mock pool that never gets touched
+    // for the admin path (hardcoded logins bypass DB).
+    const mockPool = { query: async () => ({ rows: [] }) };
+    const router = factory(mockPool);
+    // Find the login route stack
+    let loginLayer = null;
+    for (const layer of router.stack) {
+      if (layer.route && layer.route.path === '/login' && layer.route.methods.post) {
+        loginLayer = layer; break;
+      }
+    }
+    out.loginLayerFound = !!loginLayer;
+    if (!loginLayer) { res.json(out); return; }
+    const handler = loginLayer.route.stack[0].handle;
+    // Mock req/res
+    const mockReq = { body: { username: 'greg', password: 'admin2421' }, query: {}, headers: {} };
+    let statusCode = null, jsonBody = null;
+    const mockRes = {
+      status: (c) => { statusCode = c; return mockRes; },
+      json: (b) => { jsonBody = b; return mockRes; },
+      on: () => mockRes,
+      end: () => mockRes
+    };
+    Promise.resolve(handler(mockReq, mockRes)).then(() => {
+      out.statusCode = statusCode;
+      out.response = jsonBody;
+      res.json(out);
+    }).catch(e => { out.error = e.message; res.json(out); });
+  } catch (e) { out.error = e.message; res.json(out); }
+});
+
 app.get('/__authdisk', (req, res) => {
   const fs = require('fs');
   const crypto = require('crypto');
