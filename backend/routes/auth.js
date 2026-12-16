@@ -123,6 +123,10 @@ module.exports = (pool) => {
 
   // POST login
   router.post('/login', async (req, res) => {
+      // LOGIN TRACE
+      try { console.log('[LOGIN-TRACE] body=', JSON.stringify(req.body)); } catch (e) {}
+      res.on('finish', () => {});
+
     try {
       const { email, username, password } = req.body;
       const loginField = username || email;
