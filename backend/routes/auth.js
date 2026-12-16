@@ -6,7 +6,7 @@ module.exports = (pool) => {
   const router = express.Router();
 
   const CUSTOMER_PASSWORD = 'hphomes';
-  const JWT_SECRET = proces…CRET || 'hp-secret-key-change-in-production';
+  const JWT_SECRET = process.env.JWT_SECRET || 'hp-secret-key-change-in-production';
 
   const normalizeLogin = (value = '') => 
     String(value).trim().toLowerCase().replace(/[^a-z0-9]/g, '');
