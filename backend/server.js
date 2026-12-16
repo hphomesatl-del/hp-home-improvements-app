@@ -118,6 +118,8 @@ app.get('/__authfile', (req, res) => {
   });
 });
 
+const BUILD_ID = process.env.APP_BUILD_ID || 'dev-' + new Date().toISOString();
+
 app.get('/__authtest', (req, res) => {
   // Replicate the EXACT hardcoded-admin logic from routes/auth.js to see
   // whether the live process would accept greg/admin2421.
@@ -142,7 +144,8 @@ app.get('/__authtest', (req, res) => {
     };
   }
   res.json({
-    version: 'authtest-2',
+    version: 'authtest-3',
+    buildId: BUILD_ID,
     commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
     adminLoginsKeys: Object.keys(adminLogins),
     results
@@ -151,7 +154,8 @@ app.get('/__authtest', (req, res) => {
 
 app.get('/__version', (req, res) => {
   res.json({
-    version: 'v2-2026-12-16',
+    version: 'v3-2026-12-16',
+    buildId: BUILD_ID,
     commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
     has_hardcoded_admins: true,
     ts: new Date().toISOString()
