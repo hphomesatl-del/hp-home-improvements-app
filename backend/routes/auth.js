@@ -123,8 +123,11 @@ module.exports = (pool) => {
 
   // POST login
   router.post('/login', async (req, res) => {
+    console.log('[LOGIN-TRACE] Body:', JSON.stringify(req.body));
+    console.log('[LOGIN-TRACE] Headers content-type:', req.headers['content-type']);
     try {
       const { email, username, password } = req.body;
+      console.log('[LOGIN-TRACE] Destructured - email:', email, 'username:', username, 'password:', password ? 'PRESENT' : 'MISSING');
       const loginField = username || email;
 
       if (!loginField || !password) {
@@ -146,6 +149,7 @@ module.exports = (pool) => {
       const emailAdminMap = { 'hphomesatl': 'greg' };
       const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
       const adminUser = adminLogins[resolvedKey];
+      console.log('[LOGIN-TRACE] lookupKey:', lookupKey, 'resolvedKey:', resolvedKey, 'adminUser:', adminUser ? adminUser.name : 'NULL');
 
       let validUser = null;
 
