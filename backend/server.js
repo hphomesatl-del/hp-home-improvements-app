@@ -143,6 +143,48 @@ app.get('/__version', (req, res) => {
   });
 });
 
+// DIAGNOSTIC: test admin login logic directly
+app.get('/__diaglogin', (req, res) => {
+  const { adminLogins, normalizeLogin, emailAdminMap } = {
+    adminLogins: {
+      'greg': { password: 'admin2421', name: 'Greg Hutzell', role: 'admin' },
+      'zachary': { password: 'admin2421', name: 'Zachary Hutzell', role: 'admin' },
+      'drake': { password: 'admin2421', name: 'Drake Hutzell', role: 'admin' },
+      'tyler': { password: 'admin2421', name: 'Tyler Hutzell', role: 'admin' }
+    },
+    normalizeLogin: (s) => String(s || '').toLowerCase().trim(),
+    emailAdminMap: { 'hphomesatl': 'greg' }
+  };
+  
+  const testCases = [
+    { login: 'greg', password: 'admin2421' },
+    { login: 'greg@hphome.com', password: 'admin2421' },
+    { login: 'hphomesatl@gmail.com', password: 'admin2421' }
+  ];
+  
+  const results = testCases.map(tc => {
+    const lookupKey = normalizeLogin(String(tc.login).includes('@') 
+      ? String(tc.login).split('@')[0] 
+      : tc.login);
+    const resolvedKey = emailAdminMap[lookupKey] || lookupKey;
+    const adminUser = adminLogins[resolvedKey];
+    return {
+      input: tc.login,
+      lookupKey,
+      resolvedKey,
+      foundAdmin: !!adminUser,
+      adminName: adminUser?.name || null,
+      passwordMatch: adminUser?.password === tc.password
+    };
+  });
+  
+  res.json({
+    version: 'diag-1',
+    commit: process.env.RAILWAY_GIT_COMMIT_SHA || 'unknown',
+    results
+  });
+});
+
 app.get('/health', async (req, res) => {
   try {
     await pool.query('SELECT NOW()');
